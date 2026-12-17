@@ -9,13 +9,18 @@ import {
   Building2,
   Calculator,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Cpu,
+  ExternalLink,
   Eye,
   EyeOff,
   FileDown,
   FileText,
+  Gauge,
   HeartHandshake,
+  Layers,
   LineChart,
   Mail,
   MessageSquare,
@@ -23,6 +28,7 @@ import {
   PhoneCall,
   PiggyBank,
   PlayCircle,
+  Rocket,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -51,6 +57,11 @@ const APP_URL = "https://app.centravityhq.com";
 // from centravityhq.com or www.centravityhq.com.
 const COHORT_STATUS_URL = "https://app.centravityhq.com/api/cohort-status";
 
+// Public, no-email-required one-click entry into the read-only Evergreen Demo Agency (see
+// centravity-app's app/demo/route.ts) - signs the visitor in as a dedicated read-only viewer and
+// redirects straight to /dashboard. Safe to link to directly from anywhere on this page.
+const DEMO_URL = "https://app.centravityhq.com/demo";
+
 // Flip this on the day Layne's 90-second walkthrough is ready - the "Watch the Walkthrough"
 // trigger and modal render nothing at all while it's empty, so there's nothing to hide/unhide
 // elsewhere in the page.
@@ -58,6 +69,7 @@ const LAUNCH_VIDEO_URL = "";
 
 const NAV_LINKS = [
   { label: "Features", href: "#features" },
+  { label: "Gameplan", href: "#gameplan" },
   { label: "Coaching", href: "#coaching" },
   { label: "Roles", href: "#roles" },
   { label: "Pricing", href: "#pricing" },
@@ -381,6 +393,161 @@ function TeamVisibilityVisual() {
         ))}
       </div>
       <span className="text-[11px] font-bold text-gray-500">4 producers online</span>
+    </div>
+  );
+}
+
+const GAMEPLAN_PRODUCERS = ["Jordan Price", "Sam Rivera", "Casey Nguyen"] as const;
+
+const GAMEPLAN_LINES = [
+  { label: "Property", current: 6, target: 10, pct: 60, pace: 68 },
+  { label: "Auto", current: 9, target: 12, pct: 75, pace: 68 },
+  { label: "Life", current: 2, target: 5, pct: 40, pace: 68 },
+] as const;
+
+/**
+ * "My Gameplan": literal clone of the per-producer daily pace cockpit - the Mon-Fri workday pace vs.
+ * expected-by-now tick, "Your Focus Today" catch-up math with the 2-Minute AI Spar bridge,
+ * Property/Auto/Life goal bars with a Today's Pace tick mark, the Earned (Issued) / 90-Day Pending /
+ * Left on the Table commission snapshot, and the Owner/Manager "Showing: [Producer]" switcher real
+ * managers use to see exactly what each producer sees. All data below is 100% fake demo data.
+ */
+function GameplanVisual() {
+  const [producerIndex, setProducerIndex] = useState(0);
+  const producer = GAMEPLAN_PRODUCERS[producerIndex];
+  const cycle = (delta: number) =>
+    setProducerIndex((i) => (i + delta + GAMEPLAN_PRODUCERS.length) % GAMEPLAN_PRODUCERS.length);
+
+  return (
+    <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="mb-5 flex items-center justify-between">
+        <h3 className="flex items-center gap-2 font-bold text-gray-900">
+          <Gauge className="text-emerald-500" size={20} aria-hidden />
+          My Gameplan
+        </h3>
+        <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          Demo Data
+        </span>
+      </div>
+
+      {/* Owner/Manager "Showing: [Producer]" switcher */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
+        <span className="text-[10px] font-black uppercase tracking-wider text-gray-600">Showing:</span>
+        <button
+          type="button"
+          onClick={() => cycle(-1)}
+          aria-label="Previous producer"
+          className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100"
+        >
+          <ChevronLeft size={14} aria-hidden />
+        </button>
+        <span className="min-w-[7rem] flex-1 truncate rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-center text-xs font-bold text-gray-900">
+          {producer}
+        </span>
+        <button
+          type="button"
+          onClick={() => cycle(1)}
+          aria-label="Next producer"
+          className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100"
+        >
+          <ChevronRight size={14} aria-hidden />
+        </button>
+        <span className="ml-auto hidden items-center gap-1 text-[10px] font-semibold text-gray-400 sm:flex">
+          <Eye size={12} aria-hidden /> See what each producer sees
+        </span>
+      </div>
+
+      {/* Mon-Fri workday pace vs. expected-by-now */}
+      <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-black text-gray-900">Overall 72% of Goal</p>
+          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+            At Risk
+          </span>
+        </div>
+        <p className="mt-0.5 text-[11px] font-semibold text-gray-500">
+          Should be 78% by now · Workday 3 of 5 · Bound items and premium combined
+        </p>
+        <div className="relative mt-3 h-2.5 w-full overflow-hidden rounded-full bg-gray-200">
+          <div className="absolute inset-y-0 left-0 rounded-full bg-amber-500" style={{ width: "72%" }} />
+          <div
+            className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-indigo-700"
+            style={{ left: "calc(78% - 1px)" }}
+            title="Today's Pace"
+          />
+        </div>
+      </div>
+
+      {/* Your Focus Today */}
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
+          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-indigo-700">
+            <Rocket size={11} aria-hidden /> Next Tier
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-gray-900">+$340 upside this month</p>
+        </div>
+        <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
+          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-amber-700">
+            <Target size={11} aria-hidden /> Daily Catch-Up
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-gray-900">2 Life apps/workday to hit goal</p>
+        </div>
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-700">
+            <Swords size={11} aria-hidden /> Closest Win
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-emerald-700">Run 2-Min AI Spar →</p>
+        </div>
+      </div>
+
+      {/* Goals by Line, each with a Today's Pace tick mark */}
+      <div className="mt-4 space-y-3">
+        <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400">
+          <Layers size={12} aria-hidden /> Goals by Line
+        </p>
+        {GAMEPLAN_LINES.map((line) => (
+          <div key={line.label}>
+            <div className="mb-1 flex items-center justify-between text-[11px]">
+              <span className="font-bold text-gray-800">{line.label}</span>
+              <span className="font-semibold text-gray-500">
+                {line.current} of {line.target} · {line.pct}%
+              </span>
+            </div>
+            <div className="relative h-2 w-full overflow-hidden rounded-full bg-gray-100">
+              <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-500" style={{ width: `${line.pct}%` }} />
+              <div
+                className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-indigo-700"
+                style={{ left: `calc(${line.pace}% - 1px)` }}
+                title="Today's Pace"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Commission snapshot: Earned (Issued) / 90-Day Pending / Left on the Table */}
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+          <p className="text-[9px] font-black uppercase tracking-wider text-emerald-700">Earned MTD (Issued)</p>
+          <p className="text-lg font-black text-emerald-700">$4,180</p>
+        </div>
+        <div className="rounded-xl border border-dashed border-gray-300 px-3 py-2.5">
+          <p className="text-[9px] font-black uppercase tracking-wider text-gray-400">90-Day Pending</p>
+          <p className="text-lg font-black text-gray-900">$1,050</p>
+        </div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5">
+          <p className="text-[9px] font-black uppercase tracking-wider text-indigo-700">Left on the Table</p>
+          <p className="text-lg font-black text-indigo-700">$340</p>
+        </div>
+      </div>
+
+      <p className="mt-4 text-center text-[11px] font-semibold text-gray-400">
+        Try the producer switcher live in the{" "}
+        <a href={DEMO_URL} className="font-bold text-purple-600 hover:text-purple-700">
+          Demo
+        </a>
+        . Demo data for illustrative purposes only.
+      </p>
     </div>
   );
 }
@@ -921,6 +1088,7 @@ export default function LandingPage() {
   const isRetail = availability?.active_cohort === "retail";
   const isFoundingFull = !isRetail && availability?.is_full === true;
   const overflowsToWaitlist = isFoundingFull && availability?.overflow_behavior !== "retail";
+  const waitlistMode = betaFull || overflowsToWaitlist;
   const annual = !isRetail && billingInterval === "year";
 
   const spotsBadge = !availability
@@ -935,7 +1103,38 @@ export default function LandingPage() {
     ? "Cohort Full — Join Next Cohort Waitlist"
     : isRetail
     ? "Get Started"
-    : "Start Your 60-Day Free Trial";
+    : `Start ${trialDays}-Day Free Trial ($0 Today)`;
+
+  // Mirrors centravity-app's own signupGate()/currentOffer() exactly (utils/billingPlans.ts):
+  // self-serve /signup is open whenever the live cohort isn't a full Beta 2.0 cohort overflowing to
+  // the waitlist - i.e. active_cohort === "retail", or seats remain, or a full cohort auto-overflows
+  // to retail (overflow_behavior === "retail"). That's precisely the inverse of overflowsToWaitlist
+  // above, so the link target and the fallback scroll-to-#waitlist button are mutually exclusive.
+  // /signup does not read any ?billing= query param (checked app/signup/page.tsx and SignupFlow.tsx -
+  // both hardcode interval="month" on the offer card), so there's nothing to forward here.
+  const signupHref = `${APP_URL}/signup`;
+
+  /** The one primary trial CTA, reused in the Header, Hero and #pricing - routes straight to the
+   * live self-serve signup when seats are open, or falls back to this page's own #waitlist capture
+   * only when the founding cohort is full and configured to overflow to a waitlist. `label` lets the
+   * compact Header instance use shorter copy so it never wraps the sticky header taller than itself. */
+  function renderPrimaryCta(className: string, label: string = primaryCtaLabel) {
+    if (overflowsToWaitlist) {
+      return (
+        <button type="button" onClick={() => scrollToId("waitlist")} className={className}>
+          <span className="whitespace-nowrap">{label}</span>
+          <ArrowRight size={16} className="shrink-0" aria-hidden />
+        </button>
+      );
+    }
+    return (
+      <a href={signupHref} className={className}>
+        <span className="whitespace-nowrap">{label}</span>
+        <ArrowRight size={16} className="shrink-0" aria-hidden />
+      </a>
+    );
+  }
+  const headerCtaLabel = overflowsToWaitlist ? "Join Waitlist" : isRetail ? "Get Started" : "Start Free Trial";
 
   const handleLeadSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -944,7 +1143,7 @@ export default function LandingPage() {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) return;
 
-    if (!betaFull) {
+    if (!waitlistMode) {
       if (!name.trim() || !agencyName.trim()) return;
     }
 
@@ -960,26 +1159,41 @@ export default function LandingPage() {
     const [firstName, ...lastNameParts] = name.trim().split(/\s+/);
     const lastName = lastNameParts.join(" ");
 
-    // last_name is NOT NULL in public.waitlist. A single-word name (e.g. "Layne") produces an
-    // empty string from the join above, and `lastName || null` was coercing that "" to null,
-    // triggering a 23502 not-null violation. Default to "" instead so it's always a valid string,
-    // whether that's because only one name was given or (in the waitlist-full flow) no name at all.
+    // first_name / last_name / agency_name are all NOT NULL DEFAULT '' in public.waitlist, so the
+    // email-only waitlist form sends "" - never null (null is a 23502 and the lead is lost).
     const payload = {
-      email: trimmedEmail,
-      first_name: betaFull ? null : firstName || null,
-      last_name: betaFull ? "" : lastName || "",
-      agency_name: betaFull ? null : agencyName.trim(),
+      email: trimmedEmail.toLowerCase(),
+      first_name: waitlistMode ? "" : firstName || "",
+      last_name: waitlistMode ? "" : lastName || "",
+      agency_name: waitlistMode ? "" : agencyName.trim(),
     };
 
-    // Plain insert - .upsert() requires SELECT privileges to evaluate the ON CONFLICT target,
-    // which the anon role intentionally does not (and should not) have. That silently failed
-    // every insert, including brand new emails, not just duplicates.
-    const { error } = await supabase.from("waitlist").insert(payload);
+    // submit_waitlist_signup() validates, de-duplicates case-insensitively and never reveals
+    // whether the email was already listed. Until that migration is live (PGRST202), fall back to
+    // the plain anon insert - .upsert() would need SELECT, which anon intentionally lacks.
+    let { error } = await supabase.rpc("submit_waitlist_signup", {
+      p_email: payload.email,
+      p_first_name: payload.first_name,
+      p_last_name: payload.last_name,
+      p_agency_name: payload.agency_name,
+    });
+    if (error?.code === "PGRST202") {
+      ({ error } = await supabase.from("waitlist").insert(payload));
+    }
 
     setIsSubmitting(false);
 
     if (error) {
-      console.error("Supabase Insert Error:", error);
+      console.error("Waitlist submit error:", error);
+
+      if (error.code === "22023") {
+        setErrorMessage("Please enter a valid email address.");
+        return;
+      }
+      if (error.code === "54000") {
+        setErrorMessage("We're getting a lot of signups right now. Please try again in a few minutes.");
+        return;
+      }
 
       // Unique violation - this email is already on the waitlist. Treat it as a success from
       // the user's perspective instead of surfacing a red error for what isn't really a failure.
@@ -1023,12 +1237,18 @@ export default function LandingPage() {
             ))}
           </nav>
 
-          <a
-            href={APP_URL}
-            className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
-          >
-            Sign In
-          </a>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a
+              href={APP_URL}
+              className="hidden text-sm font-semibold text-gray-600 transition hover:text-purple-700 sm:inline-block"
+            >
+              Sign In
+            </a>
+            {renderPrimaryCta(
+              "inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-purple-700 sm:px-4 sm:text-sm",
+              headerCtaLabel
+            )}
+          </div>
         </div>
       </header>
 
@@ -1051,28 +1271,27 @@ export default function LandingPage() {
                   get there.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    onClick={() => scrollToId("beta")}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
-                  >
-                    {primaryCtaLabel}
-                    <ArrowRight size={16} aria-hidden />
-                  </button>
+                  {renderPrimaryCta(
+                    "inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
+                  )}
                   <a
-                    href={APP_URL}
-                    className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                    href={DEMO_URL}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-purple-200 hover:bg-purple-50 hover:text-purple-700"
                   >
-                    Sign In
+                    <ExternalLink size={16} aria-hidden />
+                    Explore Live Demo
                   </a>
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <p className="text-xs text-gray-500">
-                    Built for high-performing, multi-line insurance agencies tired of spreadsheet chaos and
-                    surveillance-style dashboards.
-                  </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <a href={APP_URL} className="text-xs font-semibold text-gray-500 transition hover:text-purple-700">
+                    Sign In
+                  </a>
                   <WalkthroughVideo />
                 </div>
+                <p className="mt-2 text-xs text-gray-500">
+                  Built for high-performing, multi-line insurance agencies tired of spreadsheet chaos and
+                  surveillance-style dashboards.
+                </p>
               </div>
 
               <div id="scoreboard">
@@ -1114,6 +1333,50 @@ export default function LandingPage() {
                   <p className="mt-2 text-sm leading-relaxed text-gray-600">{body}</p>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* My Gameplan: daily producer pace + Owner/Manager switcher */}
+        <section id="gameplan" className="border-t border-gray-200 bg-gray-50">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-600">
+                  <Gauge size={14} aria-hidden />
+                  My Gameplan
+                </p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                  Every producer wakes up to their own daily gameplan.
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-gray-600">
+                  No more end-of-month surprises. Each producer sees exactly where they stand against Mon–Fri pace,
+                  what&apos;s earned vs. still pending, and the one move that catches them up today—while owners and
+                  managers can flip through every desk with the same &ldquo;Showing: [Producer]&rdquo; switcher.
+                </p>
+                <ul className="mt-6 space-y-3">
+                  {[
+                    "Mon–Fri workday pace gauge: \u201cOverall % of goal\u201d vs. \u201cShould be X% by now\u201d",
+                    "Earned (Issued) vs. 90-Day Pending vs. Left on the Table tier upside, at a glance",
+                    "\u201cYour Focus Today\u201d catch-up math, one tap from a 2-Minute AI Spar",
+                    "Property, Auto, and Life goal bars with a live Today's Pace tick mark",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-sm text-gray-600">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-6 text-sm text-gray-500">
+                  Owners and managers switch between producers instantly to see exactly what each desk sees—try it
+                  yourself inside the{" "}
+                  <a href={DEMO_URL} className="font-semibold text-purple-600 hover:text-purple-700">
+                    live Demo
+                  </a>
+                  .
+                </p>
+              </div>
+              <GameplanVisual />
             </div>
           </div>
         </section>
@@ -1435,29 +1698,30 @@ export default function LandingPage() {
                 ))}
               </ul>
 
-              <button
-                type="button"
-                onClick={() => scrollToId("beta")}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
-              >
-                {primaryCtaLabel}
-                <ArrowRight size={16} aria-hidden />
-              </button>
+              {renderPrimaryCta(
+                "mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
+              )}
               <p className="mt-3 text-center text-xs text-gray-400">
                 {overflowsToWaitlist
-                  ? "The founding cohort is full—join the waitlist and we'll reach out the moment the next cohort opens."
-                  : "No card required to join the waitlist below. Trial billing details are confirmed before any charge."}
+                  ? "The founding cohort is full—join the waitlist below and we'll reach out the moment the next cohort opens."
+                  : "No card required to start. Trial billing details are confirmed before any charge."}
+              </p>
+              <p className="mt-4 text-center text-sm text-gray-600">
+                Want to click around first?{" "}
+                <a href={DEMO_URL} className="font-semibold text-purple-600 transition hover:text-purple-700">
+                  Explore Jordan Price&apos;s Live Demo Agency (no email required) →
+                </a>
               </p>
             </div>
           </div>
         </section>
 
         {/* Beta Application / Waitlist */}
-        <section id="beta" className="border-t border-gray-200 bg-white">
+        <section id="waitlist" className="border-t border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
             <div className="rounded-2xl border border-gray-100 bg-gray-50 px-6 py-10 shadow-sm md:px-12 md:py-14">
               <div className="mx-auto max-w-lg text-center">
-                {!betaFull ? (
+                {!waitlistMode ? (
                   <>
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
                       Limited Access
@@ -1471,9 +1735,16 @@ export default function LandingPage() {
                     </p>
 
                     {formStatus === "success" ? (
-                      <p className="mt-8 text-sm font-semibold text-emerald-600">
-                        {successMessage}
-                      </p>
+                      <div className="mt-8 space-y-4">
+                        <p className="text-sm font-semibold text-emerald-600">{successMessage}</p>
+                        <a
+                          href={`${APP_URL}/signup`}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
+                        >
+                          Create Your Account Now
+                          <ArrowRight size={16} aria-hidden />
+                        </a>
+                      </div>
                     ) : (
                       <form onSubmit={handleLeadSubmit} className="mt-8 space-y-3 text-left">
                         <div>
