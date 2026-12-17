@@ -400,7 +400,7 @@ function TeamVisibilityVisual() {
 const GAMEPLAN_PRODUCERS = ["Jordan Price", "Sam Rivera", "Casey Nguyen"] as const;
 
 const GAMEPLAN_LINES = [
-  { label: "Property", current: 6, target: 10, pct: 60, pace: 68 },
+  { label: "Fire", current: 6, target: 10, pct: 60, pace: 68 },
   { label: "Auto", current: 9, target: 12, pct: 75, pace: 68 },
   { label: "Life", current: 2, target: 5, pct: 40, pace: 68 },
 ] as const;
@@ -408,7 +408,7 @@ const GAMEPLAN_LINES = [
 /**
  * "My Gameplan": literal clone of the per-producer daily pace cockpit - the Mon-Fri workday pace vs.
  * expected-by-now tick, "Your Focus Today" catch-up math with the 2-Minute AI Spar bridge,
- * Property/Auto/Life goal bars with a Today's Pace tick mark, the Earned (Issued) / 90-Day Pending /
+ * Fire/Auto/Life goal bars with a Today's Pace tick mark, the Earned (Issued) / 90-Day Pending /
  * Left on the Table commission snapshot, and the Owner/Manager "Showing: [Producer]" switcher real
  * managers use to see exactly what each producer sees. All data below is 100% fake demo data.
  */
@@ -1359,7 +1359,7 @@ export default function LandingPage() {
                     "Mon–Fri workday pace gauge: \u201cOverall % of goal\u201d vs. \u201cShould be X% by now\u201d",
                     "Earned (Issued) vs. 90-Day Pending vs. Left on the Table tier upside, at a glance",
                     "\u201cYour Focus Today\u201d catch-up math, one tap from a 2-Minute AI Spar",
-                    "Property, Auto, and Life goal bars with a live Today's Pace tick mark",
+                    "Fire, Auto, and Life goal bars with a live Today's Pace tick mark",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2 text-sm text-gray-600">
                       <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden />
