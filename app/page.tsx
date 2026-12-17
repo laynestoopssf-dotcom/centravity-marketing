@@ -9,8 +9,10 @@ import {
   Building2,
   Calculator,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Compass,
   Cpu,
   ExternalLink,
@@ -18,8 +20,10 @@ import {
   EyeOff,
   FileDown,
   FileText,
+  Filter,
   Gauge,
   HeartHandshake,
+  Hourglass,
   Layers,
   LineChart,
   Mail,
@@ -28,14 +32,15 @@ import {
   PhoneCall,
   PiggyBank,
   PlayCircle,
-  Rocket,
   Shield,
   ShieldCheck,
   Sparkles,
   Swords,
   Target,
+  TrendingUp,
   Trophy,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -345,7 +350,7 @@ function LivePacingVisual() {
   return (
     <div className="mt-5 rounded-xl border border-gray-100 bg-gray-50 p-4">
       <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-gray-400">
-        <span>Today&apos;s Pace</span>
+        <span>Outbound Pace</span>
         <span className="text-blue-600">92%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-gray-200">
@@ -399,28 +404,97 @@ function TeamVisibilityVisual() {
 
 const GAMEPLAN_PRODUCERS = ["Jordan Price", "Sam Rivera", "Casey Nguyen"] as const;
 
-const GAMEPLAN_LINES = [
-  { label: "Fire", current: 6, target: 10, pct: 60, pace: 68 },
-  { label: "Auto", current: 9, target: 12, pct: 75, pace: 68 },
-  { label: "Life", current: 2, target: 5, pct: 40, pace: 68 },
+type GpStatus = "Achieved" | "On Track" | "At Risk" | "Behind";
+const GP_PILL: Record<GpStatus, string> = {
+  Achieved: "border-transparent bg-emerald-600 text-white",
+  "On Track": "border-emerald-200 bg-emerald-50 text-emerald-700",
+  "At Risk": "border-amber-200 bg-amber-50 text-amber-700",
+  Behind: "border-red-200 bg-red-50 text-red-700",
+};
+const GP_FILL: Record<GpStatus, string> = { Achieved: "bg-emerald-500", "On Track": "bg-emerald-500", "At Risk": "bg-amber-500", Behind: "bg-red-500" };
+
+// Workday 13 of 22 (US office holidays excluded) -> Day 13 Benchmark (59%).
+const GP_BENCHMARK = 59;
+const GP_BENCHMARK_LABEL = "Day 13 Benchmark (59%)";
+
+const GAMEPLAN_FUNNEL = [
+  { label: "Outbound Activity", value: "292 of 286 · 102%", pct: 102, status: "Achieved", left: "Target achieved", right: "22.5/workday run-rate" },
+  { label: "Quotes Logged", value: "95 of 88 · 108%", pct: 108, status: "Achieved", left: "Target achieved", right: "7.3/workday run-rate" },
+  { label: "Bound Production", value: "15 of 32 · 47%", pct: 47, status: "At Risk", left: "1.7/workday across 10 workdays left", right: "$18,264 of $31,500 premium" },
 ] as const;
 
+// Auto / Fire pace against the 60/40 split of Total Apps minus the Life target; Commercial and Health
+// have no quota and render as Bonus / Uncapped (filled against the producer's best line).
+const GAMEPLAN_LINES = [
+  { label: "Auto", value: "4 of 18 · 22%", pct: 22, status: "Behind", left: "1.4/workday across 10 workdays left", right: "$3,912 premium · 60/40 P&C target" },
+  { label: "Fire", value: "6 of 12 · 50%", pct: 50, status: "At Risk", left: "0.6/workday across 10 workdays left", right: "$7,513 premium · 60/40 P&C target" },
+  { label: "Life", value: "3 of 2 · 150%", pct: 150, status: "Achieved", left: "Target achieved", right: "$3,278 premium · Custom target" },
+  { label: "Commercial", value: "1 bound • $2,399 premium", pct: 17, status: null, left: "No quota • every bind counts toward the month", right: "" },
+  { label: "Health", value: "1 bound • $1,162 premium", pct: 17, status: null, left: "No quota • every bind counts toward the month", right: "" },
+] as const;
+
+const GAMEPLAN_STANDINGS = [
+  { name: "Jordan Price", items: 16, premium: "$21.6K", share: 28 },
+  { name: "Sam Rivera", items: 15, premium: "$18.3K", share: 26 },
+  { name: "Casey Nguyen", items: 13, premium: "$12.9K", share: 23 },
+  { name: "Riley Brooks", items: 12, premium: "$13.5K", share: 21 },
+] as const;
+
+function GpTick() {
+  return <div className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-indigo-700" style={{ left: `calc(${GP_BENCHMARK}% - 1px)` }} title={GP_BENCHMARK_LABEL} />;
+}
+
+function GpGoalRow({ row }: { row: { label: string; value: string; pct: number; status: GpStatus | null; left: string; right: string } }) {
+  return (
+    <div>
+      <div className="mb-1 flex items-start justify-between gap-2 text-[11px]">
+        <span className="min-w-0">
+          <span className="font-bold text-gray-900">{row.label}</span>{" "}
+          <span className="font-semibold text-gray-500">{row.value}</span>
+        </span>
+        {row.status ? (
+          <span className={`shrink-0 rounded-full border px-2 py-px text-[9px] font-bold ${GP_PILL[row.status]}`}>{row.status}</span>
+        ) : (
+          <span className="shrink-0 rounded-full border border-violet-200 bg-violet-50 px-2 py-px text-[9px] font-bold text-violet-700">Bonus / Uncapped</span>
+        )}
+      </div>
+      <div className="relative h-2 w-full rounded-full bg-gray-100">
+        <div className={`absolute inset-y-0 left-0 rounded-full ${row.status ? GP_FILL[row.status] : "bg-violet-400"}`} style={{ width: `${Math.min(100, row.pct)}%` }} />
+        {row.status && <GpTick />}
+      </div>
+      <div className="mt-1 flex justify-between gap-2 text-[9px] font-semibold text-gray-500">
+        <span>{row.left}</span>
+        <span className="text-right">{row.right}</span>
+      </div>
+    </div>
+  );
+}
+
 /**
- * "My Gameplan": literal clone of the per-producer daily pace cockpit - the Mon-Fri workday pace vs.
- * expected-by-now tick, "Your Focus Today" catch-up math with the 2-Minute AI Spar bridge,
- * Fire/Auto/Life goal bars with a Today's Pace tick mark, the Earned (Issued) / 90-Day Pending /
- * Left on the Table commission snapshot, and the Owner/Manager "Showing: [Producer]" switcher real
- * managers use to see exactly what each producer sees. All data below is 100% fake demo data.
+ * "My Gameplan": literal clone of the per-producer Executive Cockpit - the 4-tile KPI ribbon (Workday Pace
+ * Index with its Day N Benchmark marker, Issued Pay MTD with Recent Policy Activity, 90-Day Pending Hopper,
+ * Uncaptured Tier Bonus), the Activity-to-Bind Funnel, Product Line Pacing for all five lines (Auto / Fire on
+ * the 60/40 P&C split, Commercial / Health Bonus / Uncapped), Today's Playbook with the 2-Minute AI Spar
+ * bridge, Floor Standings & Office Share, and the Owner/Manager Producer Desk Preview switcher. All data
+ * below is 100% fake demo data.
  */
 function GameplanVisual() {
-  const [producerIndex, setProducerIndex] = useState(0);
+  const [producerIndex, setProducerIndex] = useState(1);
+  const [activityOpen, setActivityOpen] = useState(false);
   const producer = GAMEPLAN_PRODUCERS[producerIndex];
+  const first = producer.split(" ")[0];
   const cycle = (delta: number) =>
     setProducerIndex((i) => (i + delta + GAMEPLAN_PRODUCERS.length) % GAMEPLAN_PRODUCERS.length);
+  const card = "rounded-xl border border-gray-200 bg-white p-3";
+  const cardTitle = "flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-gray-800";
+  const eyebrow = "flex items-center gap-1 text-[9px] font-black uppercase tracking-wider";
+  const itemsCopy = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+  const standingsGap = (i: number) =>
+    i === 0 ? `+${itemsCopy(GAMEPLAN_STANDINGS[0].items - GAMEPLAN_STANDINGS[1].items)} ahead of #2` : `${itemsCopy(GAMEPLAN_STANDINGS[i - 1].items - GAMEPLAN_STANDINGS[i].items + 1)} to pass #${i}`;
 
   return (
-    <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
+    <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-bold text-gray-900">
           <Gauge className="text-emerald-500" size={20} aria-hidden />
           My Gameplan
@@ -431,118 +505,192 @@ function GameplanVisual() {
       </div>
 
       {/* Owner/Manager "Showing: [Producer]" switcher */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
-        <span className="text-[10px] font-black uppercase tracking-wider text-gray-600">Showing:</span>
-        <button
-          type="button"
-          onClick={() => cycle(-1)}
-          aria-label="Previous producer"
-          className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100"
-        >
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5">
+        <span className="text-[10px] font-black uppercase tracking-wider text-gray-800">Showing:</span>
+        <button type="button" onClick={() => cycle(-1)} aria-label="Previous producer" className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100">
           <ChevronLeft size={14} aria-hidden />
         </button>
-        <span className="min-w-[7rem] flex-1 truncate rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-center text-xs font-bold text-gray-900">
-          {producer}
-        </span>
-        <button
-          type="button"
-          onClick={() => cycle(1)}
-          aria-label="Next producer"
-          className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100"
-        >
+        <span className="min-w-[7rem] flex-1 truncate rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-center text-xs font-bold text-gray-900">{producer}</span>
+        <button type="button" onClick={() => cycle(1)} aria-label="Next producer" className="rounded-lg border border-gray-200 bg-white p-1 text-gray-500 hover:bg-gray-100">
           <ChevronRight size={14} aria-hidden />
         </button>
-        <span className="ml-auto hidden items-center gap-1 text-[10px] font-semibold text-gray-400 sm:flex">
-          <Eye size={12} aria-hidden /> See what each producer sees
+        <span className="ml-auto hidden items-center gap-1 text-[10px] font-semibold text-gray-500 sm:flex">
+          <Eye size={12} aria-hidden /> Producer Desk Preview
         </span>
       </div>
 
-      {/* Mon-Fri workday pace vs. expected-by-now */}
-      <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-black text-gray-900">Overall 72% of Goal</p>
-          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
-            At Risk
-          </span>
-        </div>
-        <p className="mt-0.5 text-[11px] font-semibold text-gray-500">
-          Should be 78% by now · Workday 3 of 5 · Bound items and premium combined
-        </p>
-        <div className="relative mt-3 h-2.5 w-full overflow-hidden rounded-full bg-gray-200">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-amber-500" style={{ width: "72%" }} />
-          <div
-            className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-indigo-700"
-            style={{ left: "calc(78% - 1px)" }}
-            title="Today's Pace"
-          />
-        </div>
+      {/* KPI ribbon */}
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[9px] font-black uppercase tracking-wider text-gray-500">
+        <span>Workday Pace</span>
+        <span>Comp &amp; Tier Potential · Tier 3 of 4</span>
       </div>
-
-      {/* Your Focus Today */}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
-          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-indigo-700">
-            <Rocket size={11} aria-hidden /> Next Tier
+      <div className="grid grid-cols-2 gap-2">
+        <div className={card}>
+          <p className={`${eyebrow} text-emerald-700`}>
+            <Gauge size={11} aria-hidden /> Workday Pace Index
           </p>
-          <p className="mt-1 text-[11px] font-bold text-gray-900">+$340 upside this month</p>
-        </div>
-        <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
-          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-amber-700">
-            <Target size={11} aria-hidden /> Daily Catch-Up
-          </p>
-          <p className="mt-1 text-[11px] font-bold text-gray-900">2 Life apps/workday to hit goal</p>
-        </div>
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
-          <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-700">
-            <Swords size={11} aria-hidden /> Closest Win
-          </p>
-          <p className="mt-1 text-[11px] font-bold text-emerald-700">Run 2-Min AI Spar →</p>
-        </div>
-      </div>
-
-      {/* Goals by Line, each with a Today's Pace tick mark */}
-      <div className="mt-4 space-y-3">
-        <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400">
-          <Layers size={12} aria-hidden /> Goals by Line
-        </p>
-        {GAMEPLAN_LINES.map((line) => (
-          <div key={line.label}>
-            <div className="mb-1 flex items-center justify-between text-[11px]">
-              <span className="font-bold text-gray-800">{line.label}</span>
-              <span className="font-semibold text-gray-500">
-                {line.current} of {line.target} · {line.pct}%
-              </span>
+          <div className="mt-1 flex items-end justify-between gap-1">
+            <p className="text-2xl font-black text-gray-900">52%</p>
+            <span className={`rounded-full border px-2 py-px text-[9px] font-bold ${GP_PILL["At Risk"]}`}>At Risk</span>
+          </div>
+          <div className="relative mt-1.5">
+            <div className="flex gap-px">
+              {Array.from({ length: 22 }, (_, i) => (
+                <div key={i} className="relative h-2.5 flex-1 overflow-hidden bg-gray-100 first:rounded-l-full last:rounded-r-full">
+                  <div className="absolute inset-y-0 left-0 bg-amber-500" style={{ width: `${Math.min(1, Math.max(0, 0.52 * 22 - i)) * 100}%` }} />
+                </div>
+              ))}
             </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-gray-100">
-              <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-500" style={{ width: `${line.pct}%` }} />
-              <div
-                className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-indigo-700"
-                style={{ left: `calc(${line.pace}% - 1px)` }}
-                title="Today's Pace"
-              />
+            <GpTick />
+          </div>
+          <p className="mt-1.5 flex items-center gap-1 text-[9px] font-bold text-indigo-700">
+            <span className="inline-block h-2.5 w-0.5 rounded-full bg-indigo-700" /> {GP_BENCHMARK_LABEL}
+          </p>
+          <p className="text-[9px] font-semibold text-gray-500">Workday 13 of 22 • 10 left</p>
+        </div>
+        <div className={card}>
+          <p className={`${eyebrow} text-emerald-700`}>
+            <Wallet size={11} aria-hidden /> Issued Pay MTD
+          </p>
+          <p className="mt-1 text-2xl font-black text-emerald-700">$1,405</p>
+          <p className="text-[9px] font-semibold text-gray-500">13 policies issued</p>
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-bold text-emerald-700">
+            <TrendingUp size={10} aria-hidden /> +$311 issued since yesterday
+          </span>
+          <button
+            type="button"
+            onClick={() => setActivityOpen((o) => !o)}
+            aria-expanded={activityOpen}
+            className="mt-1 flex items-center gap-0.5 text-[9px] font-bold text-indigo-700 hover:text-indigo-800"
+          >
+            Recent Policy Activity <ChevronDown size={11} className={activityOpen ? "rotate-180" : ""} aria-hidden />
+          </button>
+          {activityOpen && (
+            <ul className="mt-1 space-y-0.5 text-[9px]">
+              <li className="flex justify-between gap-1">
+                <span className="font-semibold text-gray-700">Issued · Auto</span>
+                <span className="font-bold text-emerald-700">+$186</span>
+              </li>
+              <li className="flex justify-between gap-1">
+                <span className="font-semibold text-gray-700">Bound · Fire</span>
+                <span className="font-semibold text-gray-500">~$125 pending</span>
+              </li>
+            </ul>
+          )}
+        </div>
+        <div className={card}>
+          <p className={`${eyebrow} text-sky-700`}>
+            <Hourglass size={11} aria-hidden /> 90-Day Pending Hopper
+          </p>
+          <p className="mt-1 text-2xl font-black text-gray-900">$373</p>
+          <p className="text-[9px] font-semibold text-gray-500">3 bound policies awaiting issue</p>
+        </div>
+        <div className={card}>
+          <p className={`${eyebrow} text-indigo-700`}>
+            <Trophy size={11} aria-hidden /> Uncaptured Tier Bonus
+          </p>
+          <p className="mt-1 text-2xl font-black text-indigo-700">$239</p>
+          <p className="text-[9px] font-semibold text-gray-700">2 more Life/Health policies unlock {first}&apos;s next tier</p>
+        </div>
+      </div>
+
+      {/* Asymmetric workspace: Funnel + Line Pacing | Playbook + Floor Standings */}
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
+        <div className="min-w-0 space-y-3">
+          <div className={card}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className={cardTitle}>
+                <Filter size={12} className="text-emerald-600" aria-hidden /> Activity-to-Bind Funnel
+              </p>
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[9px] font-bold text-amber-700">16% quote-to-bind</span>
+            </div>
+            <div className="space-y-2.5">
+              {GAMEPLAN_FUNNEL.map((row) => (
+                <GpGoalRow key={row.label} row={row} />
+              ))}
             </div>
           </div>
-        ))}
-      </div>
+          <div className={card}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className={cardTitle}>
+                <Layers size={12} className="text-indigo-600" aria-hidden /> Product Line Pacing
+              </p>
+              <span className="text-[9px] font-semibold text-gray-500">Bound items</span>
+            </div>
+            <div className="space-y-2.5">
+              {GAMEPLAN_LINES.map((row) => (
+                <GpGoalRow key={row.label} row={row} />
+              ))}
+            </div>
+            <p className="mt-2 flex items-center gap-1 text-[9px] font-semibold text-gray-500">
+              <span className="inline-block h-2.5 w-0.5 rounded-full bg-indigo-700" /> {GP_BENCHMARK_LABEL}
+            </p>
+          </div>
+        </div>
 
-      {/* Commission snapshot: Earned (Issued) / 90-Day Pending / Left on the Table */}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-          <p className="text-[9px] font-black uppercase tracking-wider text-emerald-700">Earned MTD (Issued)</p>
-          <p className="text-lg font-black text-emerald-700">$4,180</p>
-        </div>
-        <div className="rounded-xl border border-dashed border-gray-300 px-3 py-2.5">
-          <p className="text-[9px] font-black uppercase tracking-wider text-gray-400">90-Day Pending</p>
-          <p className="text-lg font-black text-gray-900">$1,050</p>
-        </div>
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5">
-          <p className="text-[9px] font-black uppercase tracking-wider text-indigo-700">Left on the Table</p>
-          <p className="text-lg font-black text-indigo-700">$340</p>
+        <div className="min-w-0 space-y-3">
+          <div className={card}>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1">
+              <p className={cardTitle}>
+                <ClipboardList size={12} className="text-emerald-600" aria-hidden /> Today&apos;s Playbook
+              </p>
+              <span className="text-[9px] font-semibold text-gray-500">4 of 7 paced targets on track</span>
+            </div>
+            <ol className="divide-y divide-gray-200">
+              {[
+                { n: "01", title: "Tier Unlock", tone: "text-indigo-700", body: `2 more Life/Health policies unlock ${first}'s next tier` },
+                { n: "02", title: "Daily Pace Recovery", tone: "text-amber-700", body: "Auto: 1.4/workday across 10 workdays left" },
+                { n: "03", title: "Closest Target", tone: "text-emerald-700", body: "Fire: 6 to go (50% there)" },
+              ].map((step) => (
+                <li key={step.n} className="flex gap-2 py-2 first:pt-0 last:pb-0">
+                  <span className={`w-6 shrink-0 text-lg font-black leading-none ${step.tone}`}>{step.n}</span>
+                  <div className="min-w-0">
+                    <p className={`text-[9px] font-black uppercase tracking-wider ${step.tone}`}>{step.title}</p>
+                    <p className="text-[11px] font-bold text-gray-900">{step.body}</p>
+                    {step.n === "03" && (
+                      <a href={DEMO_URL} className="mt-1 inline-flex rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700">
+                        Launch 2-Min AI Spar →
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className={card}>
+            <p className={`${cardTitle} mb-2`}>
+              <Trophy size={12} className="text-amber-600" aria-hidden /> Floor Standings &amp; Office Share
+            </p>
+            <ol className="space-y-1.5">
+              {GAMEPLAN_STANDINGS.map((r, i) => {
+                const focus = r.name === producer;
+                return (
+                  <li key={r.name} className={`grid grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-1.5 rounded-lg px-1 py-1 ${focus ? "bg-emerald-50" : ""}`}>
+                    <span className={`text-[11px] font-black ${i === 0 ? "text-amber-600" : "text-gray-500"}`}>#{i + 1}</span>
+                    <div className="min-w-0">
+                      <p className={`truncate text-[10px] ${focus ? "font-black text-emerald-700" : "font-semibold text-gray-800"}`}>{r.name}</p>
+                      <div className="mt-0.5 flex items-center gap-1">
+                        <div className="h-1 flex-1 rounded-full bg-gray-100">
+                          <div className={`h-full rounded-full ${focus ? "bg-emerald-500" : "bg-indigo-400"}`} style={{ width: `${r.share}%` }} />
+                        </div>
+                        <span className="text-[9px] font-bold text-gray-500">{r.share}%</span>
+                      </div>
+                      <p className={`text-[9px] font-bold ${i === 0 ? "text-emerald-700" : "text-indigo-700"}`}>{standingsGap(i)}</p>
+                    </div>
+                    <span className="text-right text-[10px]">
+                      <span className="block font-black text-gray-900">{r.items} items</span>
+                      <span className="block font-semibold text-gray-500">{r.premium}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </div>
 
       <p className="mt-4 text-center text-[11px] font-semibold text-gray-400">
-        Try the producer switcher live in the{" "}
+        Try the Producer Desk Preview live in the{" "}
         <a href={DEMO_URL} className="font-bold text-purple-600 hover:text-purple-700">
           Demo
         </a>
@@ -1356,10 +1504,10 @@ export default function LandingPage() {
                 </p>
                 <ul className="mt-6 space-y-3">
                   {[
-                    "Mon–Fri workday pace gauge: \u201cOverall % of goal\u201d vs. \u201cShould be X% by now\u201d",
-                    "Earned (Issued) vs. 90-Day Pending vs. Left on the Table tier upside, at a glance",
-                    "\u201cYour Focus Today\u201d catch-up math, one tap from a 2-Minute AI Spar",
-                    "Fire, Auto, and Life goal bars with a live Today's Pace tick mark",
+                    "Workday Pace Index with a live \u201cDay N Benchmark\u201d marker (US office holidays excluded)",
+                    "Issued Pay MTD, the 90-Day Pending Hopper, and Uncaptured Tier Bonus in one KPI ribbon",
+                    "\u201cToday\u2019s Playbook\u201d recovery steps, one tap from a 2-Minute AI Spar",
+                    "Product Line Pacing for Auto, Fire, Life, Commercial, and Health: Auto/Fire on a 60/40 P&C split, Commercial and Health Bonus / Uncapped",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2 text-sm text-gray-600">
                       <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden />
