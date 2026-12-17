@@ -6,18 +6,31 @@ import {
   ArrowRight,
   BarChart3,
   Briefcase,
+  Building2,
   Calculator,
+  Check,
   Compass,
   Cpu,
+  Eye,
+  EyeOff,
+  FileDown,
   FileText,
   HeartHandshake,
   LineChart,
+  Mail,
+  MessageSquare,
+  MoreHorizontal,
   PhoneCall,
+  PiggyBank,
+  PlayCircle,
   Shield,
   ShieldCheck,
+  Sparkles,
+  Swords,
   Target,
   Trophy,
   Users,
+  X,
 } from "lucide-react";
 import {
   Area,
@@ -32,11 +45,22 @@ import {
 
 const APP_URL = "https://app.centravityhq.com";
 
+// Live Beta 2.0 cohort feed (see centravity-app's app/api/cohort-status/route.ts). Public,
+// aggregate-only, CORS-limited to the centravityhq.com origins - this fetch is a no-op 404/CORS
+// failure in local dev and that's expected; it only resolves once this page is actually served
+// from centravityhq.com or www.centravityhq.com.
+const COHORT_STATUS_URL = "https://app.centravityhq.com/api/cohort-status";
+
+// Flip this on the day Layne's 90-second walkthrough is ready - the "Watch the Walkthrough"
+// trigger and modal render nothing at all while it's empty, so there's nothing to hide/unhide
+// elsewhere in the page.
+const LAUNCH_VIDEO_URL = "";
+
 const NAV_LINKS = [
   { label: "Features", href: "#features" },
   { label: "Coaching", href: "#coaching" },
   { label: "Roles", href: "#roles" },
-  { label: "Scoreboard", href: "#scoreboard" },
+  { label: "Pricing", href: "#pricing" },
 ] as const;
 
 const FEATURES = [
@@ -49,7 +73,7 @@ const FEATURES = [
   {
     icon: Calculator,
     title: "Built from the Desk, Not Silicon Valley",
-    body: "Engineered specifically to handle the unique math of an independent insurance agency. We decouple Life and Health from P&C Variable Comp, completely eliminating the need for messy side-spreadsheets.",
+    body: "Engineered specifically to handle the unique math of a multi-line insurance agency. We decouple Life & Health commissions from your P&C book entirely, eliminating the need for messy side-spreadsheets.",
     iconClass: "bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white",
   },
   {
@@ -98,22 +122,79 @@ const TREND_DATA = [
   { name: "Wk 5", Pacing: 88, Goal: 80 },
   { name: "Wk 6", Pacing: 96, Goal: 84 },
   { name: "Wk 7", Pacing: 104, Goal: 88 },
-];
+] as const;
+
+// Year-end goal trajectory - same chart shape as TREND_DATA above, re-labeled to the annual view
+// used in the Annual Pacing / IPS / Multi-Office controls visual.
+const ANNUAL_TREND_DATA = [
+  { name: "Jan", Pacing: 8, Goal: 8 },
+  { name: "Mar", Pacing: 24, Goal: 25 },
+  { name: "May", Pacing: 44, Goal: 42 },
+  { name: "Jul", Pacing: 61, Goal: 58 },
+  { name: "Sep", Pacing: 79, Goal: 75 },
+  { name: "Nov", Pacing: 97, Goal: 92 },
+] as const;
+
+/** Demo data only - zero client PII. Styled after the real Scoreboard's "Jordan Price" style roster. */
+const SCOREBOARD_RANGES = ["Daily", "Weekly", "MTD"] as const;
+type ScoreboardRange = (typeof SCOREBOARD_RANGES)[number];
+
+const SCOREBOARD_BY_RANGE: Record<
+  ScoreboardRange,
+  { outbound: number; quotes: number; bound: number; premium: string; pace: number }
+> = {
+  Daily: { outbound: 42, quotes: 9, bound: 4, premium: "$2,150", pace: 104 },
+  Weekly: { outbound: 211, quotes: 46, bound: 18, premium: "$11,400", pace: 96 },
+  MTD: { outbound: 884, quotes: 193, bound: 71, premium: "$44,850", pace: 101 },
+};
+
+const PRODUCTION_ROSTER = [
+  { name: "Jordan Price", apps: 6, premium: 4200 },
+  { name: "Sam Rivera", apps: 4, premium: 2850 },
+  { name: "Casey Nguyen", apps: 3, premium: 1975 },
+] as const;
+
+const NOT_SOLD_YET = [
+  { label: "Quoted — Auto Bundle", age: "2d", premium: 1240 },
+  { label: "Quoted — Commercial GL", age: "5d", premium: 3600 },
+  { label: "Quoted — Home + Umbrella", age: "1d", premium: 980 },
+] as const;
+
+const CONTACT_METHOD_SNAPSHOT = [
+  { method: "Phone", Icon: PhoneCall, closeRate: 38 },
+  { method: "Text", Icon: MessageSquare, closeRate: 44 },
+  { method: "Email", Icon: Mail, closeRate: 22 },
+  { method: "Other", Icon: MoreHorizontal, closeRate: 17 },
+] as const;
+
+const COMMISSION_LINES = [
+  { label: "Auto Apps", value: 34, target: 40, color: "bg-blue-500" },
+  { label: "Fire Apps", value: 21, target: 30, color: "bg-red-500" },
+  { label: "Commercial Apps", value: 14, target: 20, color: "bg-indigo-500" },
+  { label: "Life Apps", value: 9, target: 15, color: "bg-amber-500" },
+  { label: "Health Apps", value: 18, target: 25, color: "bg-emerald-500" },
+] as const;
+
+const IPS_SNAPSHOT = { newMoney: 128400, deposits: 11, accounts: 7 };
+
+const OFFICE_ROOFTOPS = ["Downtown", "Westside", "Eastgate"] as const;
 
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/** Hero: literal clone of the Agent Dashboard's metric tiles + production roster, desensitized */
-function DashboardMockupGraphic() {
-  const producers = [
-    { name: "Producer A", apps: 6, premium: 4200 },
-    { name: "Agent B", apps: 4, premium: 2850 },
-    { name: "Producer C", apps: 3, premium: 1975 },
-  ];
+/**
+ * Hero + Features: literal clone of the Agent Dashboard's Floor Scoreboard - a live Daily/Weekly/MTD
+ * toggle, the shared "Today's Production" roster, a Not-Sold-Yet pipeline strip (the same
+ * not-yet-converted quotes every producer and their manager both see), and a Contact Method
+ * attribution row (Phone/Text/Email/Other close rates). All data below is 100% fake demo data.
+ */
+function FloorScoreboardVisual() {
+  const [range, setRange] = useState<ScoreboardRange>("MTD");
+  const snapshot = SCOREBOARD_BY_RANGE[range];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
       {/* Window chrome */}
       <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -121,13 +202,29 @@ function DashboardMockupGraphic() {
           <span className="h-2.5 w-2.5 rounded-full bg-gray-200" />
           <span className="h-2.5 w-2.5 rounded-full bg-gray-200" />
         </div>
-        <span className="text-[11px] font-bold text-gray-500">Agent Dashboard</span>
+        <span className="text-[11px] font-bold text-gray-500">Floor Scoreboard</span>
         <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
           Demo Data
         </span>
       </div>
 
       <div className="space-y-3 p-4 sm:p-5">
+        {/* Daily / Weekly / MTD toggle */}
+        <div className="flex items-center gap-1 rounded-xl bg-gray-100 p-1">
+          {SCOREBOARD_RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRange(r)}
+              className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                range === r ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+
         {/* KPI tiles */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
@@ -137,7 +234,7 @@ function DashboardMockupGraphic() {
               </span>
               <span className="text-[8px] font-bold uppercase tracking-wide text-gray-400">Outbound</span>
             </div>
-            <p className="text-lg font-black text-gray-900">42</p>
+            <p className="text-lg font-black text-gray-900">{snapshot.outbound}</p>
             <div className="mt-1.5 h-1.5 w-full rounded-full bg-gray-100">
               <div className="h-1.5 rounded-full bg-blue-500" style={{ width: "78%" }} />
             </div>
@@ -149,7 +246,7 @@ function DashboardMockupGraphic() {
               </span>
               <span className="text-[8px] font-bold uppercase tracking-wide text-gray-400">Quotes</span>
             </div>
-            <p className="text-lg font-black text-gray-900">9</p>
+            <p className="text-lg font-black text-gray-900">{snapshot.quotes}</p>
             <div className="mt-1.5 h-1.5 w-full rounded-full bg-gray-100">
               <div className="h-1.5 rounded-full bg-purple-500" style={{ width: "60%" }} />
             </div>
@@ -161,33 +258,33 @@ function DashboardMockupGraphic() {
               </span>
               <span className="text-[8px] font-bold uppercase tracking-wide text-gray-400">Bound</span>
             </div>
-            <p className="text-lg font-black text-gray-900">4</p>
+            <p className="text-lg font-black text-gray-900">{snapshot.bound}</p>
             <div className="mt-1.5 h-1.5 w-full rounded-full bg-gray-100">
               <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: "80%" }} />
             </div>
           </div>
         </div>
 
-        {/* Dark elevated "Premium" tile — literal clone of the gray-900 card pattern */}
+        {/* Dark elevated "Premium" tile - literal clone of the gray-900 card pattern */}
         <div className="rounded-xl border border-gray-800 bg-gray-900 p-3.5 text-white">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-gray-500">MTD Premium</span>
-            <span className="text-[9px] font-bold uppercase tracking-wide text-gray-500">Pace 104%</span>
+            <span className="text-[9px] font-bold uppercase tracking-wide text-gray-500">{range} Premium</span>
+            <span className="text-[9px] font-bold uppercase tracking-wide text-gray-500">Pace {snapshot.pace}%</span>
           </div>
-          <p className="text-xl font-black text-white">$18,400</p>
+          <p className="text-xl font-black text-white">{snapshot.premium}</p>
           <div className="mt-2 h-1.5 w-full rounded-full bg-gray-800">
-            <div className="h-1.5 rounded-full bg-gray-500" style={{ width: "88%" }} />
+            <div className="h-1.5 rounded-full bg-gray-500" style={{ width: `${Math.min(100, snapshot.pace)}%` }} />
           </div>
         </div>
 
-        {/* Today's Production roster — literal clone of the roster table */}
+        {/* Today's Production roster - literal clone of the roster table */}
         <div className="overflow-hidden rounded-xl border border-gray-100">
           <div className="border-b border-gray-100 bg-gray-50 px-3 py-2">
             <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">Today&apos;s Production</p>
           </div>
           <table className="w-full text-left text-[10px]">
             <tbody className="divide-y divide-gray-50">
-              {producers.map((p) => (
+              {PRODUCTION_ROSTER.map((p) => (
                 <tr key={p.name}>
                   <td className="px-3 py-2 font-bold text-gray-900">{p.name}</td>
                   <td className="px-3 py-2 text-center font-black text-emerald-600">{p.apps}</td>
@@ -196,6 +293,35 @@ function DashboardMockupGraphic() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Not-Sold-Yet pipeline - the same shared conversion queue producers and managers both see */}
+        <div className="overflow-hidden rounded-xl border border-amber-100 bg-amber-50/50">
+          <div className="border-b border-amber-100 bg-amber-50 px-3 py-2">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">Not-Sold-Yet Pipeline</p>
+          </div>
+          <ul className="divide-y divide-amber-100">
+            {NOT_SOLD_YET.map((item) => (
+              <li key={item.label} className="flex items-center justify-between px-3 py-1.5 text-[10px]">
+                <span className="font-bold text-amber-900">{item.label}</span>
+                <span className="flex items-center gap-2 font-semibold text-amber-600">
+                  {item.age}
+                  <span className="font-black text-amber-800">${item.premium.toLocaleString()}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Contact Method attribution - Phone / Text / Email / Other close rates */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {CONTACT_METHOD_SNAPSHOT.map(({ method, Icon, closeRate }) => (
+            <div key={method} className="rounded-lg border border-gray-100 bg-white px-1.5 py-2 text-center shadow-sm">
+              <Icon size={12} className="mx-auto text-purple-500" aria-hidden />
+              <p className="mt-1 text-[8px] font-bold uppercase tracking-wide text-gray-400">{method}</p>
+              <p className="text-[11px] font-black text-emerald-600">{closeRate}%</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -259,22 +385,18 @@ function TeamVisibilityVisual() {
   );
 }
 
-/** "Your Team Isn't a Call Center": literal clone of the YTD Line of Business Progress card, desensitized */
-function CommissionComplexityVisual() {
-  const lines = [
-    { label: "Auto Apps", value: 34, target: 40, color: "bg-blue-500" },
-    { label: "Fire Apps", value: 21, target: 30, color: "bg-red-500" },
-    { label: "Commercial Apps", value: 14, target: 20, color: "bg-indigo-500" },
-    { label: "Life Apps", value: 9, target: 15, color: "bg-amber-500" },
-    { label: "Health Apps", value: 18, target: 25, color: "bg-emerald-500" },
-  ];
-
+/**
+ * "Automated Commissions & 1-Click Payroll PDFs": literal clone of the Commission Engine - decoupled
+ * multi-line comp, stacking Accelerators, the Earned (Issued) vs 90-Day Pending split, a docked
+ * private bind-commission pop-up, and the Team Payroll / Producer Statement PDF export row.
+ */
+function CommissionEngineVisual() {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+    <div className="relative min-w-0 overflow-visible rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
       <div className="mb-6 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-bold text-gray-900">
           <Compass className="text-emerald-500" size={20} aria-hidden />
-          YTD Line of Business
+          Commission Engine
         </h3>
         <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-gray-400">
           Demo Data
@@ -282,7 +404,7 @@ function CommissionComplexityVisual() {
       </div>
 
       <div className="space-y-4">
-        {lines.map((line) => (
+        {COMMISSION_LINES.map((line) => (
           <div key={line.label}>
             <div className="mb-1.5 flex items-end justify-between">
               <span className="text-xs font-bold text-gray-800">{line.label}</span>
@@ -300,11 +422,11 @@ function CommissionComplexityVisual() {
         ))}
       </div>
 
-      {/* Complex Res. override — matches the app's purple "Complex Res." theme */}
+      {/* Stacking Accelerator - matches the app's "stacking multipliers" tier-bonus logic */}
       <div className="mt-5 flex items-center justify-between rounded-xl border border-purple-100 bg-purple-50 px-4 py-3">
         <div>
-          <p className="text-xs font-bold text-purple-700">Complex Res. Override</p>
-          <p className="text-[10px] text-purple-500">Multi-line tier adjustment</p>
+          <p className="text-xs font-bold text-purple-700">Accelerator Bonus — Tier 3</p>
+          <p className="text-[10px] text-purple-500">Monthly unlock gate cleared</p>
         </div>
         <span className="text-sm font-black text-purple-700">×1.18</span>
       </div>
@@ -315,10 +437,90 @@ function CommissionComplexityVisual() {
         <span className="mx-1 text-gray-400">×</span>
         <span className="text-gray-600">Tier Multiplier</span>
         <span className="mx-1 text-gray-400">+</span>
-        <span className="font-bold text-purple-600">CR Override</span>
+        <span className="font-bold text-purple-600">Accelerator Bonus</span>
         <span className="mx-1 text-gray-400">=</span>
         <span className="font-bold text-gray-900">Final Payout</span>
       </div>
+
+      {/* Earned (Issued) vs 90-Day Pending split */}
+      <div className="mt-5">
+        <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          <span>Earned (Issued) vs. 90-Day Pending</span>
+        </div>
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100">
+          <div className="h-3 bg-emerald-500" style={{ width: "82%" }} />
+          <div className="h-3 bg-amber-400" style={{ width: "18%" }} />
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[11px] font-bold">
+          <span className="text-emerald-600">Earned $14,200</span>
+          <span className="text-amber-600">Pending $3,100</span>
+        </div>
+      </div>
+
+      {/* 1-Click PDF export row */}
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
+        <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400">1-Click Payroll PDFs</span>
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-700 shadow-sm">
+          <FileDown size={12} className="text-gray-400" aria-hidden />
+          Team Payroll.pdf
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-700 shadow-sm">
+          <FileDown size={12} className="text-gray-400" aria-hidden />
+          Producer Statement.pdf
+        </span>
+      </div>
+
+      {/* Docked private bind-commission pop-up - literal clone, scoped to the one producer who bound it */}
+      <div className="absolute -bottom-6 -right-4 hidden w-56 rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl sm:block">
+        <div className="flex items-center gap-2">
+          <span className="rounded-xl bg-emerald-50 p-1.5 text-emerald-600">
+            <Sparkles size={14} aria-hidden />
+          </span>
+          <p className="text-[9px] font-bold uppercase tracking-wide text-gray-500">Est. Commission on Issue</p>
+        </div>
+        <p className="mt-2 text-2xl font-black text-emerald-600">+$428.00</p>
+        <p className="mt-0.5 text-[10px] font-semibold text-gray-400">Private — visible only to Jordan Price</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "AI Coaching Ring & Objection Sparring Sandbox": literal clone of the Sparring Ring - producers
+ * rehearse tough objections against an AI prospect and get a graded score, with zero call-center
+ * surveillance. Pairs with the Anti-Micromanagement Hook section.
+ */
+function SparringRingVisual() {
+  return (
+    <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="mb-5 flex items-center justify-between">
+        <h3 className="flex items-center gap-2 font-bold text-gray-900">
+          <Swords className="text-purple-500" size={20} aria-hidden />
+          Sparring Ring
+        </h3>
+        <span className="rounded-full bg-purple-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-purple-500">
+          Product: Life
+        </span>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-gray-100 px-4 py-2.5 text-xs text-gray-700">
+          &ldquo;$140 a month feels like a lot for life insurance I may never use.&rdquo;
+        </div>
+        <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-purple-600 px-4 py-2.5 text-xs text-white">
+          &ldquo;Totally fair — think of it less as a bill and more as locking in your rate at the
+          healthiest you&apos;ll ever be again. What changes if we spread it over 20 years instead of 10?&rdquo;
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3">
+        <Trophy size={16} className="shrink-0 text-emerald-600" aria-hidden />
+        <p className="text-xs font-bold text-emerald-700">Grade: 8/10 — Strong reframe, soft close</p>
+      </div>
+
+      <p className="mt-4 text-center text-[11px] font-semibold text-gray-400">
+        Practice without the pressure of a live call. Demo data for illustrative purposes only.
+      </p>
     </div>
   );
 }
@@ -345,7 +547,7 @@ function CoachingTrendlineVisual() {
       </div>
       <div className="h-64 w-full sm:h-72">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={TREND_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <ComposedChart data={[...TREND_DATA]} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorPacing" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
@@ -370,6 +572,122 @@ function CoachingTrendlineVisual() {
         </ResponsiveContainer>
       </div>
       <p className="mt-4 text-center text-[11px] font-semibold text-gray-400">Demo data for illustrative purposes only.</p>
+    </div>
+  );
+}
+
+/**
+ * "Annual Pacing, Financial Services (IPS) & Multi-Office Controls": year-end goal trajectory,
+ * IPS New Money/deposit pacing, multi-office rooftop filtering, Leaderboard Stealth Mode, the Owner
+ * Leaderboard toggle, and a 1-click Monday Huddle PDF export - all in one control-center visual.
+ */
+function AnnualControlsVisual() {
+  const [office, setOffice] = useState<(typeof OFFICE_ROOFTOPS)[number]>(OFFICE_ROOFTOPS[0]);
+  const [stealth, setStealth] = useState(true);
+  const [ownerVisible, setOwnerVisible] = useState(false);
+
+  return (
+    <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="mb-5 flex items-center justify-between">
+        <h3 className="flex items-center gap-2 font-bold text-gray-900">
+          <Compass className="text-blue-500" size={20} aria-hidden />
+          Annual &amp; Multi-Office Controls
+        </h3>
+        <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          Demo Data
+        </span>
+      </div>
+
+      {/* Year-end trajectory */}
+      <div className="h-28 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={[...ANNUAL_TREND_DATA]} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#9ca3af" }} />
+            <YAxis hide domain={[0, 100]} />
+            <Line type="monotone" dataKey="Pacing" stroke="#3b82f6" strokeWidth={2.5} dot={false} />
+            <Line type="monotone" dataKey="Goal" stroke="#9ca3af" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="-mt-1 text-center text-[10px] font-bold uppercase tracking-wide text-gray-400">
+        Year-End Goal Trajectory
+      </p>
+
+      {/* IPS Production - Financial Services New Money */}
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <PiggyBank size={18} className="text-teal-600" aria-hidden />
+          <div>
+            <p className="text-xs font-bold text-teal-800">IPS Production — New Money</p>
+            <p className="text-[10px] text-teal-600">
+              {IPS_SNAPSHOT.deposits} deposits · {IPS_SNAPSHOT.accounts} accounts this month
+            </p>
+          </div>
+        </div>
+        <span className="text-sm font-black text-teal-700">${IPS_SNAPSHOT.newMoney.toLocaleString()}</span>
+      </div>
+
+      {/* Multi-office rooftop filtering */}
+      <div className="mt-4">
+        <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          <Building2 size={12} aria-hidden /> Office
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {OFFICE_ROOFTOPS.map((rooftop) => (
+            <button
+              key={rooftop}
+              type="button"
+              onClick={() => setOffice(rooftop)}
+              className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                office === rooftop
+                  ? "border-purple-600 bg-purple-600 text-white"
+                  : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              {rooftop}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Stealth Mode + Owner Leaderboard toggles */}
+      <div className="mt-4 space-y-2">
+        <button
+          type="button"
+          onClick={() => setStealth((v) => !v)}
+          className="flex w-full items-center justify-between rounded-xl border border-gray-100 bg-gray-50 px-3.5 py-2.5"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold text-gray-700">
+            {stealth ? <EyeOff size={14} className="text-gray-400" aria-hidden /> : <Eye size={14} className="text-gray-400" aria-hidden />}
+            Leaderboard Stealth Mode
+          </span>
+          <span className={`h-5 w-9 rounded-full p-0.5 transition ${stealth ? "bg-purple-600" : "bg-gray-300"}`}>
+            <span className={`block h-4 w-4 rounded-full bg-white transition ${stealth ? "translate-x-4" : "translate-x-0"}`} />
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setOwnerVisible((v) => !v)}
+          className="flex w-full items-center justify-between rounded-xl border border-gray-100 bg-gray-50 px-3.5 py-2.5"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold text-gray-700">
+            <Trophy size={14} className="text-gray-400" aria-hidden />
+            Owner Visible on Leaderboard
+          </span>
+          <span className={`h-5 w-9 rounded-full p-0.5 transition ${ownerVisible ? "bg-purple-600" : "bg-gray-300"}`}>
+            <span className={`block h-4 w-4 rounded-full bg-white transition ${ownerVisible ? "translate-x-4" : "translate-x-0"}`} />
+          </span>
+        </button>
+      </div>
+
+      {/* 1-click Monday Huddle PDF */}
+      <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
+        <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400">1-Click Export</span>
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-700 shadow-sm">
+          <FileDown size={12} className="text-gray-400" aria-hidden />
+          Monday Huddle Pack.pdf
+        </span>
+      </div>
     </div>
   );
 }
@@ -456,6 +774,92 @@ function EngineConceptGraphic() {
   );
 }
 
+/** 90-second walkthrough trigger + modal. Renders nothing at all while LAUNCH_VIDEO_URL is empty. */
+function WalkthroughVideo() {
+  const [open, setOpen] = useState(false);
+
+  if (!LAUNCH_VIDEO_URL) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-purple-700"
+      >
+        <PlayCircle size={18} aria-hidden />
+        Watch the 90-Second Walkthrough
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-gray-900/80 p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-black shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close video"
+              className="absolute right-3 top-3 z-10 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
+            >
+              <X size={18} aria-hidden />
+            </button>
+            <div className="aspect-video w-full">
+              <iframe
+                src={LAUNCH_VIDEO_URL}
+                title="Centravity 90-Second Walkthrough"
+                className="h-full w-full"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// =============================================================================
+// Live Beta 2.0 cohort availability - mirrors centravity-app's Beta2Availability shape exactly
+// (utils/billingPlans.ts) so this page can render the same "X of 20 Founding Spots Left" badge and
+// pricing fallbacks the app itself uses. Kept as a plain local type (this repo has no dependency on
+// centravity-app) rather than importing anything cross-repo.
+// =============================================================================
+interface Beta2Availability {
+  active_cohort: "beta_2" | "retail";
+  cap: number;
+  claimed: number;
+  remaining: number;
+  is_full: boolean;
+  trial_days: number;
+  overflow_behavior: "waitlist" | "retail";
+  prices?: {
+    beta2Monthly: number;
+    beta2Annual: number;
+    retailMonthly: number;
+    retailSetup: number;
+    officeMonthly: number;
+    officeAnnual: number;
+  };
+}
+
+/** Static display fallback if /api/cohort-status is unreachable (e.g. local dev, or a CORS/offline blip). */
+const FALLBACK_PRICES = {
+  beta2Monthly: 79,
+  beta2Annual: 790,
+  retailMonthly: 129,
+  retailSetup: 199,
+  officeMonthly: 39,
+  officeAnnual: 390,
+};
+
 export default function LandingPage() {
   const [betaFull, setBetaFull] = useState(false);
   const [name, setName] = useState("");
@@ -467,6 +871,13 @@ export default function LandingPage() {
   const [successMessage, setSuccessMessage] = useState(
     "Application received. We'll be in touch."
   );
+
+  // Live Beta 2.0 cohort availability for the #pricing section. null = still loading, or the public
+  // endpoint is unreachable (e.g. local dev, where CORS blocks a non-centravityhq.com origin by
+  // design) - the pricing section below falls back to the static Founding Offer in either case
+  // rather than ever showing a broken or blank price.
+  const [availability, setAvailability] = useState<Beta2Availability | null>(null);
+  const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
 
   useEffect(() => {
     const checkBetaCapacity = async () => {
@@ -484,6 +895,47 @@ export default function LandingPage() {
 
     checkBetaCapacity();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch(COHORT_STATUS_URL)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Beta2Availability | null) => {
+        if (!cancelled && data) setAvailability(data);
+      })
+      .catch((err) => {
+        // Expected in local dev (CORS is limited to the live centravityhq.com origins) and
+        // whenever the endpoint is briefly offline - the pricing section's static fallback
+        // copy covers this, so there's nothing more to do here than log it.
+        console.error("[cohort-status] unavailable, using static fallback", err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const prices = availability?.prices ?? FALLBACK_PRICES;
+  const trialDays = availability?.trial_days ?? 60;
+  const isRetail = availability?.active_cohort === "retail";
+  const isFoundingFull = !isRetail && availability?.is_full === true;
+  const overflowsToWaitlist = isFoundingFull && availability?.overflow_behavior !== "retail";
+  const annual = !isRetail && billingInterval === "year";
+
+  const spotsBadge = !availability
+    ? { label: "Founding Cohort Open", tone: "bg-emerald-50 text-emerald-700 border-emerald-200" }
+    : isRetail
+    ? { label: "Standard Pricing", tone: "bg-gray-100 text-gray-600 border-gray-200" }
+    : isFoundingFull
+    ? { label: "Founding Cohort Full", tone: "bg-amber-50 text-amber-700 border-amber-200" }
+    : { label: `${availability.remaining} of ${availability.cap} Founding Spots Left`, tone: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+
+  const primaryCtaLabel = overflowsToWaitlist
+    ? "Cohort Full — Join Next Cohort Waitlist"
+    : isRetail
+    ? "Get Started"
+    : "Start Your 60-Day Free Trial";
 
   const handleLeadSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -604,7 +1056,7 @@ export default function LandingPage() {
                     onClick={() => scrollToId("beta")}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
                   >
-                    Secure Your Beta Access
+                    {primaryCtaLabel}
                     <ArrowRight size={16} aria-hidden />
                   </button>
                   <a
@@ -614,13 +1066,17 @@ export default function LandingPage() {
                     Sign In
                   </a>
                 </div>
-                <p className="mt-4 text-xs text-gray-500">
-                  Built for captive agency owners tired of spreadsheet chaos and surveillance-style dashboards.
-                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <p className="text-xs text-gray-500">
+                    Built for high-performing, multi-line insurance agencies tired of spreadsheet chaos and
+                    surveillance-style dashboards.
+                  </p>
+                  <WalkthroughVideo />
+                </div>
               </div>
 
               <div id="scoreboard">
-                <DashboardMockupGraphic />
+                <FloorScoreboardVisual />
               </div>
             </div>
           </div>
@@ -641,7 +1097,7 @@ export default function LandingPage() {
                 </p>
               </div>
               <div className="hidden lg:block">
-                <DashboardMockupGraphic />
+                <FloorScoreboardVisual />
               </div>
             </div>
 
@@ -662,8 +1118,43 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Automated Commissions & 1-Click Payroll PDFs */}
+        <section id="commissions" className="border-t border-gray-200 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-purple-600">
+                  <Calculator size={14} aria-hidden />
+                  Automated Commissions
+                </p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                  1-click payroll. Zero side-spreadsheets.
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-gray-600">
+                  Centravity decouples every line of business into its own comp plan, applies monthly unlock gates
+                  and stacking accelerators automatically, and keeps Earned (Issued) commission completely separate
+                  from 90-Day Pending—so payroll never pays out on a policy that hasn&apos;t issued yet.
+                </p>
+                <ul className="mt-8 space-y-4">
+                  {[
+                    "Decoupled multi-line comp plans, tier by tier",
+                    "Private bind-commission pop-ups, visible only to the producer who earned them",
+                    "1-click Team Payroll and Individual Producer Statement PDFs",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm text-gray-700">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-purple-600" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <CommissionEngineVisual />
+            </div>
+          </div>
+        </section>
+
         {/* Anti-Micromanagement Hook */}
-        <section id="coaching" className="border-t border-gray-200 bg-white">
+        <section id="coaching" className="border-t border-gray-200 bg-gray-50">
           <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
             <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
               <div>
@@ -676,13 +1167,13 @@ export default function LandingPage() {
                 </h2>
                 <p className="mt-4 text-base leading-relaxed text-gray-600">
                   Older agency platforms were built for surveillance—scripts, quotas, and pressure. Centravity is
-                  built on a human-centered coaching framework: authentic connection, clear expectations, and
-                  mentorship that develops producers instead of burning them out.
+                  built on a human-centered coaching framework: producers rehearse their toughest objections in the
+                  AI Sparring Ring, get a graded score, and walk into the real call ready—no one listening in required.
                 </p>
                 <ul className="mt-8 space-y-4">
                   {[
                     "Accountability without the awkward desk-side check-ins",
-                    "Performance visibility that invites coaching, not confrontation",
+                    "Objection practice that builds confidence, not confrontation",
                     "A culture of ownership—not robotic script compliance",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-3 text-sm text-gray-700">
@@ -692,13 +1183,13 @@ export default function LandingPage() {
                   ))}
                 </ul>
               </div>
-              <CommissionComplexityVisual />
+              <SparringRingVisual />
             </div>
           </div>
         </section>
 
         {/* Candid Coaching / Mentorship Shot */}
-        <section id="mentorship" className="border-t border-gray-200 bg-gray-50">
+        <section id="mentorship" className="border-t border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Mentorship in Action</p>
@@ -717,7 +1208,7 @@ export default function LandingPage() {
         </section>
 
         {/* Role-Specific Clarity */}
-        <section id="roles" className="border-t border-gray-200 bg-white">
+        <section id="roles" className="border-t border-gray-200 bg-gray-50">
           <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Role-Specific Clarity</p>
@@ -745,6 +1236,41 @@ export default function LandingPage() {
                   <Visual />
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Annual Pacing, Financial Services (IPS) & Multi-Office Controls */}
+        <section id="controls" className="border-t border-gray-200 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <AnnualControlsVisual />
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+                  <Building2 size={14} aria-hidden />
+                  Built to Scale Past One Rooftop
+                </p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                  Annual pacing, Financial Services, and every office—one view.
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-gray-600">
+                  Track the full year-end goal trajectory, pace IPS/Financial Services New Money right alongside P&amp;C
+                  and Life &amp; Health, and filter every number by office the moment you add a second rooftop.
+                </p>
+                <ul className="mt-8 space-y-4">
+                  {[
+                    "Year-end goal trajectory, recalculated daily",
+                    "IPS Production New Money and deposit pacing for Registered Reps",
+                    "Multi-office filtering, Leaderboard Stealth Mode, and the Owner Leaderboard toggle",
+                    "1-click Monday Huddle PDFs for Weekly Rank, Agency MTD, and Team Payroll",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm text-gray-700">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </section>
@@ -777,7 +1303,7 @@ export default function LandingPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => scrollToId("beta")}
+                  onClick={() => scrollToId("pricing")}
                   className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition hover:text-blue-700"
                 >
                   Join the founding agency cohort
@@ -811,7 +1337,7 @@ export default function LandingPage() {
                       "Live pacing across lines of business",
                       "Commission-ready calculations",
                       "Role-gated visibility by design",
-                      "Built for captive agency workflows",
+                      "Built for multi-line agency workflows",
                     ].map((item) => (
                       <div
                         key={item}
@@ -828,10 +1354,108 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Beta Application / Waitlist */}
-        <section id="beta" className="border-t border-gray-200 bg-gray-50">
+        {/* Live Beta 2.0 Pricing & 20-Spot Scarcity Funnel */}
+        <section id="pricing" className="border-t border-gray-200 bg-gray-50">
           <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
-            <div className="rounded-2xl border border-gray-100 bg-white px-6 py-10 shadow-sm md:px-12 md:py-14">
+            <div className="mx-auto max-w-2xl text-center">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${spotsBadge.tone}`}
+              >
+                <Sparkles size={12} aria-hidden /> {spotsBadge.label}
+              </span>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                {isRetail ? "Simple, straightforward pricing." : "The Beta 2.0 Founding Cohort Offer"}
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-gray-600">
+                {isRetail
+                  ? "The founding cohort has graduated to standard pricing—same platform, same support."
+                  : `Lock in founding pricing for life, before the price ever goes up. Only ${availability?.cap ?? 20} spots, ever.`}
+              </p>
+            </div>
+
+            <div className="mx-auto mt-10 max-w-lg rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+              {!isRetail && (
+                <div className="mb-6 inline-flex w-full rounded-xl bg-gray-100 p-1" role="group" aria-label="Billing interval">
+                  {(["month", "year"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setBillingInterval(value)}
+                      aria-pressed={billingInterval === value}
+                      className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                        billingInterval === value ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                      }`}
+                    >
+                      {value === "month" ? "Monthly" : "Annual (2 months free)"}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {isRetail ? (
+                <div className="space-y-1">
+                  <p className="text-4xl font-black text-gray-900">
+                    ${prices.retailMonthly}
+                    <span className="text-base font-bold text-gray-500">/mo</span>
+                  </p>
+                  <p className="text-sm font-semibold text-gray-500">+ ${prices.retailSetup} one-time setup</p>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-bold text-gray-400 line-through">
+                    {annual ? `$${prices.retailMonthly * 12}/yr` : `$${prices.retailMonthly}/mo`}
+                  </p>
+                  <p className="text-4xl font-black text-gray-900">
+                    ${annual ? prices.beta2Annual : prices.beta2Monthly}
+                    <span className="text-base font-bold text-gray-500">/{annual ? "yr" : "mo"}</span>
+                    <span className="ml-2 text-sm font-bold text-emerald-600">Locked for Life</span>
+                  </p>
+                  <p className="text-sm font-semibold text-gray-900">
+                    <span className="text-gray-400 line-through">${prices.retailSetup} Setup</span>{" "}
+                    <span className="text-emerald-600">$0 Onboarding &amp; Setup</span>
+                  </p>
+                  {trialDays > 0 && (
+                    <p className="text-sm font-bold text-emerald-600">
+                      {trialDays}-Day Free Trial — $0 Due Today
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <ul className="mt-5 space-y-2">
+                {[
+                  "Unlimited team members",
+                  `1 office rooftop included, +$${annual ? prices.officeAnnual : prices.officeMonthly}/${annual ? "yr" : "mo"} per additional office`,
+                  isRetail ? "Full platform access" : `Cancel anytime before Day ${trialDays + 1} in 1 click via the Stripe Customer Portal`,
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm text-gray-600">
+                    <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                type="button"
+                onClick={() => scrollToId("beta")}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
+              >
+                {primaryCtaLabel}
+                <ArrowRight size={16} aria-hidden />
+              </button>
+              <p className="mt-3 text-center text-xs text-gray-400">
+                {overflowsToWaitlist
+                  ? "The founding cohort is full—join the waitlist and we'll reach out the moment the next cohort opens."
+                  : "No card required to join the waitlist below. Trial billing details are confirmed before any charge."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Beta Application / Waitlist */}
+        <section id="beta" className="border-t border-gray-200 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
+            <div className="rounded-2xl border border-gray-100 bg-gray-50 px-6 py-10 shadow-sm md:px-12 md:py-14">
               <div className="mx-auto max-w-lg text-center">
                 {!betaFull ? (
                   <>
@@ -842,7 +1466,8 @@ export default function LandingPage() {
                       Centravity Private Beta
                     </h2>
                     <p className="mt-3 text-base text-gray-600">
-                      Apply for early access and help shape the coaching-first scoreboard built for insurance agencies.
+                      Apply for early access and help shape the coaching-first scoreboard built for multi-line
+                      insurance agencies.
                     </p>
 
                     {formStatus === "success" ? (
@@ -901,7 +1526,7 @@ export default function LandingPage() {
                           disabled={isSubmitting}
                           className="w-full rounded-xl bg-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-70"
                         >
-                          {isSubmitting ? "Submitting..." : "Apply for Beta (Limited Spots)"}
+                          {isSubmitting ? "Submitting..." : `Start My ${trialDays}-Day Free Trial`}
                         </button>
                         {errorMessage ? (
                           <p className="text-center text-sm text-red-500">{errorMessage}</p>
@@ -972,6 +1597,9 @@ export default function LandingPage() {
             <span>© {new Date().getFullYear()} Centravity</span>
           </div>
           <div className="flex flex-wrap gap-6">
+            <a href="#pricing" className="transition hover:text-blue-600">
+              Pricing
+            </a>
             <a href="#" className="transition hover:text-blue-600">
               Privacy
             </a>
